@@ -532,6 +532,15 @@ function s:ReloadDirs(...)
 	endfor
 endfunc
 
+function s:Startup()
+	let w = winnr()
+	if argc(-1) == 0
+		e .
+		let w = 0
+	endif
+	call s:ReloadDirs(w)
+endfunc
+
 function s:Goto(pos)
 	if a:pos =~ '^\v\d+([:,]\d+)?$'
 		let pos = split(a:pos, '[:,]')
@@ -1292,7 +1301,7 @@ au FocusGained * call s:ReloadDirs()
 au TerminalOpen * nnoremap <buffer> <silent> <LeftRelease>
 	\ :call <SID>TermLeftRelease()<CR>
 au TextChanged,TextChangedI guide setl nomodified
-au VimEnter * call s:ReloadDirs(winnr())
+au VimEnter * call s:Startup()
 au VimResized * call s:ReloadDirs(0)
 au WinResized * call s:ReloadDirs(0)
 au WinClosed * call s:WinClosed(str2nr(expand("<amatch>")))
