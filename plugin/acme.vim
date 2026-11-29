@@ -29,8 +29,16 @@ function s:Path(name)
 endfunc
 
 function s:Name(path)
-	let name = fnamemodify(a:path, ':~:.')
-	return isdirectory(a:path) && name !~ '/$' ? name.'/' : name
+	let name = fnamemodify(a:path, ':p:~:.')
+	if isdirectory(a:path)
+		if name == ''
+			let name = '.'
+		endif
+		if name !~ '/$'
+			let name .= '/'
+		endif
+	endif
+	return name
 endfunc
 
 function s:FiletypeDetect(w)
@@ -56,11 +64,15 @@ function AcmeStatusTitle()
 	let b = bufnr()
 	let s = get(s:scratch, b, {})
 	let t = s.title != '' ? s.title : s:Jobs(b) == [] ? 'Scratch' : ''
-	return fnamemodify(s:cwd[b] . '/+' . t, ':~').(t != '' ? ' ' : '')
+	return fnamemodify(s:cwd[b] . '/+' . t, ':~:.').(t != '' ? ' ' : '')
 endfunc
 
 function AcmeStatusDir()
-	return fnamemodify(get(s:cwd, bufnr(), getcwd(0)), ':p:~')
+	return fnamemodify(get(s:cwd, bufnr(), getcwd(0)), ':p:~:.')
+endfunc
+
+function AcmeStatusPath()
+	return s:Name(expand('%'))
 endfunc
 
 function AcmeStatusName()
@@ -69,9 +81,10 @@ function AcmeStatusName()
 		return '%{AcmeStatusDir()}%F '
 	elseif has_key(s:scratch, b)
 		return '%{AcmeStatusTitle()}'
+	elseif &buftype != '' && &buftype != 'nowrite'
+		return '%f '
 	else
-		let f = expand('%')
-		return isdirectory(f) && f != '/' ? '%F/ ' : '%F '
+		return '%{AcmeStatusPath()} '
 	endif
 endfunc
 
