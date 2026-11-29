@@ -897,6 +897,8 @@ function s:Minimize(w)
 	call s:Layout(col)
 endfunc
 
+nnoremap <C-w>, :<C-u>call <SID>Minimize(win_getid())<CR>
+
 function s:InSel()
 	let p = getpos('.')
 	let v = s:visual
