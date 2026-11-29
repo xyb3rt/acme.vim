@@ -729,6 +729,11 @@ endfunc
 command -nargs=_ -complete=customlist,s:FileComplete O
 	\ call s:Open(expand(<q-args>), 0, [s:Dir()], win_getid())
 
+nnoremap <silent> <C-m> :<C-u>call <SID>Open(getline('.'), col('.'),
+	\ <SID>CtxDirs(), win_getid())<CR>
+vnoremap <silent> <C-m> :<C-u>call <SID>Open(<SID>Sel()[0], -1,
+	\ <SID>CtxDirs(), win_getid())<CR>
+
 function s:InsComplete(findstart, base)
 	let line = getline('.')
 	let pos = col('.') - 1
