@@ -386,8 +386,8 @@ function s:ShComplete(arg, line, pos)
 		\ s:FileComplete(a:arg, a:line, a:pos)))
 endfunc
 
-command -nargs=1 -complete=customlist,s:ShComplete -range R
-	\ call s:Run(<q-args>, s:Dir(), bufnr(), 0)
+command -bang -nargs=1 -complete=customlist,s:ShComplete -range R
+	\ call s:Run(<q-args>, s:ExeDir(<bang>0), bufnr(), 0)
 
 function g:Tapi_lcd(_, path)
 	let s:cwd[bufnr()] = a:path
@@ -416,8 +416,8 @@ function s:Term(cwd, ...)
 	let s:cwd[bufnr()] = a:cwd
 endfunc
 
-command -nargs=* -complete=customlist,s:ShComplete T
-	\ call s:Term(s:Dir(), <f-args>)
+command -bang -nargs=* -complete=customlist,s:ShComplete T
+	\ call s:Term(s:ExeDir(<bang>0), <f-args>)
 
 function s:ScratchNew(title, dir)
 	let buf = ''
@@ -595,6 +595,30 @@ function s:Dir()
 	return isdirectory(dir) ? dir : getcwd()
 endfunc
 
+function s:PrjDir()
+	let dir = s:Dir()
+	let dotacme = s:Path(finddir('.acme', dir.';'))
+	if dotacme != ''
+		return fnamemodify(dotacme, ':h')
+	endif
+	let guide = s:Path(findfile('guide', dir.';'))
+	if guide != '' && guide != fnamemodify('~/guide', ':p')
+		return fnamemodify(guide, ':h')
+	endif
+	return ''
+endfunc
+
+function s:ExeDir(prj)
+	if !a:prj
+		return s:Dir()
+	endif
+	let prj = s:PrjDir()
+	if prj != ''
+		return prj
+	endif
+	return getcwd()
+endfunc
+
 function s:CtxDirs()
 	let ctx = []
 	let dir = s:Dir()
@@ -608,8 +632,10 @@ function s:CtxDirs()
 			let dir = isdirectory(d) ? d : dir
 		endif
 	endif
-	let guide = fnamemodify(findfile('guide', '.;'), ':p')
-	if dir =~ '\v/\.git(/|$)'
+	let prj = s:PrjDir()
+	if prj != ''
+		call add(ctx, prj)
+	elseif dir =~ '\v/\.git(/|$)'
 		let owd = chdir(dir)
 		let out = system(['git', 'rev-parse', '--show-toplevel'])
 		if owd != ''
@@ -620,10 +646,6 @@ function s:CtxDirs()
 			let d = substitute(dir, '\v/\.git(/.*)?', '', '')
 		endif
 		call add(ctx, d)
-	elseif guide != '' && guide != fnamemodify('~/guide', ':p')
-		let guidedir = fnamemodify(guide, ':h')
-		let guidedir = substitute(guidedir, '/\.acme$', '', '')
-		call add(ctx, guidedir)
 	endif
 	return [dir] + ctx
 endfunc
@@ -726,7 +748,8 @@ function s:Open(text, click, dirs, win)
 endfunc
 
 function s:FileComplete(arg, line, pos)
-	let p = a:arg =~ '^[~/]' ? a:arg : s:Dir().'/'.a:arg
+	let dir = s:ExeDir(a:line =~ '\v<[ORT]!%<'.(a:pos+2).'c')
+	let p = a:arg =~ '^[~/]' ? a:arg : dir.'/'.a:arg
 	let p = fnamemodify(p, ':p')
 	if a:arg =~ '[^/]$'
 		let p = substitute(p, '/*$', '', '')
@@ -735,8 +758,8 @@ function s:FileComplete(arg, line, pos)
 		\ a:arg.(f[len(p):]).(isdirectory(f) ? '/' : '')})
 endfunc
 
-command -nargs=_ -complete=customlist,s:FileComplete O
-	\ call s:Open(expand(<q-args>), 0, [s:Dir()], win_getid())
+command -bang -nargs=_ -complete=customlist,s:FileComplete O
+	\ call s:Open(expand(<q-args>), 0, [s:ExeDir(<bang>0)], win_getid())
 
 nnoremap <silent> <C-m> :<C-u>call <SID>Open(getline('.'), col('.'),
 	\ <SID>CtxDirs(), win_getid())<CR>
@@ -752,7 +775,7 @@ function s:InsComplete(findstart, base)
 		endwhile
 		return pos
 	else
-		return s:FileComplete(a:base, line, pos)
+		return s:FileComplete(a:base, '', 0)
 	endif
 endfunc
 
