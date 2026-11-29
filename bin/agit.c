@@ -69,7 +69,7 @@ int run(int outfd) {
 	return call(cmd.v, fds);
 }
 
-void scratch(const char *cwd, const char *title) {
+void scratch(const char *title) {
 	char **p = vec_dig(&cmd.v, 0, 3);
 	p[0] = xstrdup("scratch");
 	p[1] = xstrdup(cwd);
@@ -168,12 +168,19 @@ void gitdir(void) {
 	char *nl = strchr(dir, '\n');
 	if (nl != NULL) {
 		*nl = '\0';
-		if (isdir(dir)) {
-			const char *cmd[] = {"cwd", avimbuf, dir};
-			request(cmd, ARRLEN(cmd), NULL);
-		}
+	}
+	if (!isdir(dir)) {
+		error(EXIT_FAILURE, 0, "no git dir");
+	}
+	if (chdir(dir) == -1) {
+		error(EXIT_FAILURE, errno, "chdir: %s", dir);
 	}
 	vec_free(&dir);
+}
+
+void reportcwd(void) {
+	const char *cmd[] = {"cwd", avimbuf, cwd};
+	request(cmd, ARRLEN(cmd), NULL);
 }
 
 void status(void) {
@@ -184,7 +191,9 @@ void status(void) {
 void mkcmds(void);
 
 int main(int argc, char *argv[]) {
+	gitdir();
 	init(argv[0]);
+	reportcwd();
 	mkcmds();
 	cmd.v = vec_new();
 	hints = vec_new();
@@ -192,7 +201,6 @@ int main(int argc, char *argv[]) {
 	if (devnull == -1) {
 		error(EXIT_FAILURE, errno, "/dev/null");
 	}
-	gitdir();
 	for (;;) {
 		prompt.l1 = -3;
 		prompt.l2 = -1;
@@ -369,7 +377,7 @@ void cmd_diff(void) {
 	set("git", "diff");
 	hint("< --cached --stat --submodule=diff HEAD @{u} -- >");
 	if (add(NULL)) {
-		scratch(cwd, "git:diff");
+		scratch("git:diff");
 	}
 }
 
@@ -391,7 +399,7 @@ void cmd_graph(void) {
 	set("git-graph", "--style", "ascii", "--");
 	hint(NULL);
 	if (add(list_branches)) {
-		scratch(cwd, "git:graph");
+		scratch("git:graph");
 	}
 }
 
@@ -403,7 +411,7 @@ void cmd_log(void) {
 	hint("< --author= --first-parent --no-merges --oneline -S HEAD "
 	       "...@{u} >");
 	if (add(list_open_files_and_branches)) {
-		scratch(cwd, "git:log");
+		scratch("git:log");
 	}
 }
 
