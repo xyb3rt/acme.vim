@@ -944,6 +944,20 @@ endfunc
 
 nnoremap <C-w>, :<C-u>call <SID>Minimize(win_getid())<CR>
 
+function s:Zoom(w)
+	let col = s:WinCol(a:w)
+	if index(col, a:w) != 0
+		call s:MoveWin(a:w, col[0], 0)
+		return
+	endif
+	for w in col[1:]
+		let s:minimized[w] = 1
+	endfor
+	call s:Layout(col)
+endfunc
+
+nnoremap <C-w>; :<C-u>call <SID>Zoom(win_getid())<CR>
+
 function s:InSel()
 	let p = getpos('.')
 	let v = s:visual
