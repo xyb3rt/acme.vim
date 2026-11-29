@@ -820,6 +820,19 @@ function s:MoveWin(w, other, below)
 	endif
 endfunc
 
+function s:MoveWinN(n)
+	let w = win_getid()
+	let col = s:WinCol(w)
+	let i = index(col, w)
+	let j = s:Bound(0, i + a:n, len(col) - 1)
+	if i != j
+		call s:MoveWin(w, col[j], a:n > 0)
+	endif
+endfunc
+
+nnoremap <silent> <C-w>J :<C-u>call <SID>MoveWinN(v:count1)<CR>
+nnoremap <silent> <C-w>K :<C-u>call <SID>MoveWinN(v:count1 * -1)<CR>
+
 function s:NewCol(w)
 	let col = s:WinCol(a:w)
 	let w = win_getid()
