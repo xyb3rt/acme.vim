@@ -1170,26 +1170,6 @@ function s:Diff(p)
 	endfor
 endfunc
 
-function s:Look(p)
-	if len(a:p) <= 2
-		silent! normal! n
-		return
-	elseif len(a:p) == 3 && a:p[1] == ''
-		let hl = 0
-	else
-		let hl = 1
-		let p = map(a:p[1:-2], {i, v -> escape(v, '\/')})
-		let @/ = '\V'.a:p[0].'\%\('.join(p, '\|').'\)'.a:p[-1]
-	endif
-	let keys = ":let v:hlsearch=".hl."\<CR>"
-	if mode() == 'i'
-		let keys = "\<C-o>".keys
-	elseif term_getstatus(bufnr()) == 'running'
-		let keys = "\<C-w>N".keys."i"
-	endif
-	call feedkeys(keys, 'n')
-endfunc
-
 function s:BufNr(b)
 	let b = str2nr(a:b)
 	return b != 0 ? b : bufnr()
@@ -1243,14 +1223,6 @@ function s:CtrlRecv(ch, data)
 		elseif cmd == 'change' && len(args) > 2
 			call add(resp, s:Change(s:BufNr(args[0]),
 				\ str2nr(args[1]), str2nr(args[2]), args[3:]))
-		elseif cmd == 'kill'
-			for p in len(args) > 0 ? args : [bufnr()]
-				call s:Kill(p)
-			endfor
-		elseif cmd == 'look'
-			call s:Look(args)
-		elseif cmd == 'help' && len(args) > 0
-			silent! exe 'help' args[0]
 		elseif cmd == 'cwd'
 			if len(args) > 1
 				call s:SetCwd(s:BufNr(args[0]), args[1])
