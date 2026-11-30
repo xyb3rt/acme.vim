@@ -199,11 +199,14 @@ void showcompls(json_t *msg) {
 	json_t *items = GET(msg, "result", "items");
 	for (size_t i = 0, n = json_array_size(items); i < n; i++) {
 		json_t *item = json_array_get(items, i);
-		json_t *str = GET(item, "textEdit", "newText");
-		const char *text = json_string_value(str);
+		const char *label = json_string_value(GET(item, "label"));
 		const char *detail = json_string_value(GET(item, "detail"));
-		if (text != NULL && text[0] != '\0') {
-			printf("%s %s\n", text, detail != NULL ? detail : "");
+		if (label != NULL) {
+			if (detail != NULL) {
+				printf("%s %s\n", label, detail);
+			} else {
+				printf("%s\n", label);
+			}
 		}
 	}
 }
@@ -617,7 +620,7 @@ json_t *capabilities(void) {
 				JSON(string, "utf-8"))),
 		"textDocument", OBJ(
 			"completion", OBJ(
-				"contextSupport", JSON(true)),
+				"contextSupport", JSON(false)),
 			"declaration", JSON(object),
 			"definition", JSON(object),
 			"documentSymbol", OBJ(
