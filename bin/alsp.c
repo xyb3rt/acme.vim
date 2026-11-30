@@ -560,6 +560,7 @@ int txtdocopen(const char *path) {
 		"textDocument", OBJ(
 			"uri", JSON(string, uri),
 			"languageId", JSON(string, ""),
+			"version", JSON(integer, 1),
 			"text", JSON(string, data)))));
 	vec_free(&uri);
 	vec_free(&data);
@@ -623,7 +624,8 @@ json_t *capabilities(void) {
 				"hierarchicalDocumentSymbolSupport",
 					JSON(true)),
 			"hover", OBJ(
-				"contentFormat", JSON(string, "plaintext")),
+				"contentFormat", ARR(
+					JSON(string, "plaintext"))),
 			"implementation", JSON(object),
 			"references", JSON(object),
 			"typeDefinition", JSON(object),
