@@ -158,7 +158,7 @@ endfunc
 
 function s:Send(w, inp)
 	let b = winbufnr(a:w)
-	if !s:Receiver(b)
+	if !s:IsReceiver(b)
 		return
 	endif
 	let inp = split(a:inp, '\n')
@@ -185,10 +185,29 @@ function s:Send(w, inp)
 	endif
 endfunc
 
-function s:Receiver(b)
+function s:IsReceiver(b)
 	return term_getstatus(a:b) =~ 'running' ||
 		\ (has_key(s:scratch, a:b) && s:Jobs(a:b) != [])
 endfunc
+
+function s:Receiver()
+	let w = win_getid()
+	if s:IsReceiver(winbufnr(w))
+		return w
+	endif
+	for r in s:WinCol(w)
+		if s:IsReceiver(winbufnr(r))
+			return r
+		endif
+	endfor
+	return -1
+endfunc
+
+command -nargs=1 S call s:Send(s:Receiver(), <q-args>)
+
+nnoremap <silent> <C-i> :<C-u>call <SID>Send(<SID>Receiver(),
+	\ expand('<cWORD>'))<CR>
+vnoremap <silent> <C-i> :<C-u>call <SID>Send(<SID>Receiver(), <SID>Sel()[0])<CR>
 
 function s:New(cmd)
 	let min = &winminheight > 0 ? 2 * &winminheight + 1 : 2
@@ -1035,7 +1054,7 @@ function s:MiddleRelease(click)
 		let dir = s:Dir()
 		let w = win_getid()
 		exe win_id2win(s:clickwin).'wincmd w'
-		if s:Receiver(b)
+		if s:IsReceiver(b)
 			if w != s:clickwin && s:clickmode == 'v' && a:click > 0
 				let cmd = s:Sel()[0]
 			endif
