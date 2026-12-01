@@ -60,19 +60,19 @@ function AcmeStatusBox()
 	return &modifiable && &modified ? "\u2593" : "\u2591"
 endfunc
 
-function AcmeStatusTitle()
-	let b = bufnr()
-	let s = get(s:scratch, b, {})
-	let t = s.title != '' ? s.title : s:Jobs(b) == [] ? 'Scratch' : ''
-	return fnamemodify(s:cwd[b] . '/+' . t, ':~:.').(t != '' ? ' ' : '')
-endfunc
-
 function AcmeStatusDir()
 	return fnamemodify(get(s:cwd, bufnr(), getcwd(0)), ':p:~:.')
 endfunc
 
-function AcmeStatusPath()
+function AcmeStatusFile()
 	return s:Name(expand('%'))
+endfunc
+
+function AcmeStatusScratch()
+	let b = bufnr()
+	let s = get(s:scratch, b, {})
+	let t = s:Jobs(b) != [] ? '' : s.title != '' ? s.title : 'Scratch'
+	return fnamemodify(s:cwd[b] . '/+' . t, ':~:.')
 endfunc
 
 function AcmeStatusName()
@@ -80,11 +80,11 @@ function AcmeStatusName()
 	if term_getstatus(b) != ''
 		return '%{AcmeStatusDir()}%F '
 	elseif has_key(s:scratch, b)
-		return '%{AcmeStatusTitle()}'
+		return '%{AcmeStatusScratch()}'
 	elseif &buftype != '' && &buftype != 'nowrite'
 		return '%f '
 	else
-		return '%{AcmeStatusPath()} '
+		return '%{AcmeStatusFile()} '
 	endif
 endfunc
 
@@ -116,6 +116,9 @@ function s:RemoveJob(i, status)
 	if has_key(s:scratch, job.buf)
 		let w = s:BufWin(job.buf)
 		call s:FiletypeDetect(win_getid(w))
+		if s:Jobs(job.buf) == [] && s:lastreceiver == job.buf
+			let s:lastreceiver = 0
+		endif
 	else
 		checktime
 		call s:ReloadDirs()
@@ -190,24 +193,29 @@ function s:IsReceiver(b)
 		\ (has_key(s:scratch, a:b) && s:Jobs(a:b) != [])
 endfunc
 
-function s:Receiver()
-	let w = win_getid()
-	if s:IsReceiver(winbufnr(w))
-		return w
+function s:Receiver(n)
+	let winbufs = uniq(sort(map(range(1, winnr('$')), 'winbufnr(v:val)')))
+	let r = filter(winbufs, 's:IsReceiver(v:val)')
+	if a:n != 0
+		let b = winbufnr(a:n)
+	elseif s:IsReceiver(bufnr())
+		return win_getid()
+	else
+		let b = len(r) == 1 ? r[0] : s:lastreceiver
 	endif
-	for r in s:WinCol(w)
-		if s:IsReceiver(winbufnr(r))
-			return r
-		endif
-	endfor
-	return -1
+	let w = s:BufWin(b)
+	if w != 0 && (a:n != 0 || len(r) == 1)
+		let s:lastreceiver = b
+	endif
+	return w
 endfunc
 
-command -nargs=1 S call s:Send(s:Receiver(), <q-args>)
+command -nargs=1 -range=0 S call s:Send(s:Receiver(<count>), <q-args>)
 
-nnoremap <silent> <C-i> :<C-u>call <SID>Send(<SID>Receiver(),
+nnoremap <silent> <C-i> :<C-u>call <SID>Send(<SID>Receiver(v:count),
 	\ expand('<cWORD>'))<CR>
-vnoremap <silent> <C-i> :<C-u>call <SID>Send(<SID>Receiver(), <SID>Sel()[0])<CR>
+vnoremap <silent> <C-i> :<C-u>call <SID>Send(<SID>Receiver(v:count),
+	\ <SID>Sel()[0])<CR>
 
 function s:New(cmd)
 	let min = &winminheight > 0 ? 2 * &winminheight + 1 : 2
@@ -1351,8 +1359,16 @@ function s:BufWinLeave()
 		call timer_start(0, {_ -> execute('silent! bdelete '.b)})
 	endif
 	if term_getstatus(b) != ''
+		if s:lastreceiver == b
+			let s:lastreceiver = 0
+		endif
 		call timer_start(0, {_ -> execute('silent! bdelete! '.b)})
 	endif
+endfunc
+
+function s:TerminalOpen()
+	nnoremap <buffer> <silent> <LeftRelease>
+		\ :call <SID>TermLeftRelease()<CR>
 endfunc
 
 function s:WinClosed(w)
@@ -1374,8 +1390,7 @@ au!
 au BufEnter * call s:ListDir()
 au BufWinLeave * call s:BufWinLeave()
 au FocusGained * call s:ReloadDirs()
-au TerminalOpen * nnoremap <buffer> <silent> <LeftRelease>
-	\ :call <SID>TermLeftRelease()<CR>
+au TerminalOpen * call s:TerminalOpen()
 au TextChanged,TextChangedI guide setl nomodified
 au VimEnter * call s:Startup()
 au VimResized * call s:ReloadDirs(0)
@@ -1403,7 +1418,9 @@ let s:editcids = {}
 let s:editcmds = {}
 let s:escterms = []
 let s:jobs = []
+let s:lastreceiver = 0
 let s:minimized = {}
+let s:receivers = {}
 let s:scratch = {}
 let s:tops = 1
 
