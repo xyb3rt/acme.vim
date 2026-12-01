@@ -672,15 +672,19 @@ void spawn(char *argv[]) {
 	int flags = fcntl(rx.fd, F_GETFL, 0);
 	fcntl(rx.fd, F_SETFL, flags | O_NONBLOCK);
 	avim_buf uri = path2uri(cwd);
-	transmit(req("initialize", initialized, OBJ(
+	json_t *params = OBJ(
 		"processId", JSON(integer, getpid()),
 		"rootUri", JSON(string, uri),
-		"capabilities", capabilities())));
-	vec_free(&uri);
+		"capabilities", capabilities());
 	server = strbsnm(argv[0]);
 	if (strcmp(server, "pyright-langserver") == 0) {
 		server = "pyright";
+	} else if (strcmp(server, "ty") == 0) {
+		json_object_set_new(params, "initializationOptions", OBJ(
+			"logLevel", JSON(string, "error")));
 	}
+	transmit(req("initialize", initialized, params));
+	vec_free(&uri);
 }
 
 char *fileext(const char *path) {
