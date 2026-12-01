@@ -253,7 +253,7 @@ endfunc
 
 function s:InDir(path, dir)
 	let n = len(a:dir)
-	return a:path[:n-1] == a:dir && a:path[n:] =~ '\v^(/|$)' ? n : 0
+	return a:path[:n-1] == a:dir && a:path[n:] =~ '\v^(\/|$)' ? n : 0
 endfunc
 
 function s:ErrorSplitPos(name)
@@ -635,7 +635,7 @@ function s:CtxDirs()
 	let prj = s:PrjDir()
 	if prj != ''
 		call add(ctx, prj)
-	elseif dir =~ '\v/\.git(/|$)'
+	elseif dir =~ '\v\/\.git(\/|$)'
 		let owd = chdir(dir)
 		let out = system(['git', 'rev-parse', '--show-toplevel'])
 		if owd != ''
@@ -643,7 +643,7 @@ function s:CtxDirs()
 		endif
 		let d = trim(out, "\r\n")
 		if !isdirectory(d)
-			let d = substitute(dir, '\v/\.git(/.*)?', '', '')
+			let d = substitute(dir, '\v\/\.git(\/.*)?', '', '')
 		endif
 		call add(ctx, d)
 	endif
@@ -748,7 +748,7 @@ function s:Open(text, click, dirs, win)
 endfunc
 
 function s:FileComplete(arg, line, pos)
-	let dir = s:ExeDir(a:line =~ '\v<[ORT]!%<'.(a:pos+2).'c')
+	let dir = s:ExeDir(a:line =~ '\v<[ORT]\!%<'.(a:pos+2).'c')
 	let p = a:arg =~ '^[~/]' ? a:arg : dir.'/'.a:arg
 	let p = fnamemodify(p, ':p')
 	if a:arg =~ '[^/]$'
