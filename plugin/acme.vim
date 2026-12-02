@@ -1185,9 +1185,10 @@ endfunc
 
 function s:WinInfo(w)
 	let b = winbufnr(a:w)
+	let insoffset = mode() =~# '^[iR]' && a:w == win_getid()
 	return [getbufvar(b, '&buftype', '') != '' ? '' :
 		\ fnamemodify(bufname(b), ':p'), line('.', a:w),
-		\ col('.', a:w), line("'<", a:w), line("'>", a:w)]
+		\ col('.', a:w) - insoffset, line("'<", a:w), line("'>", a:w)]
 endfunc
 
 function s:BufInfo()
