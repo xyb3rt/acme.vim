@@ -870,6 +870,31 @@ function s:MoveWin(w, other, below)
 	endif
 endfunc
 
+function s:MoveWinCol(n)
+	let w = win_getid()
+	let p = win_getid(winnr('#'))
+	let sw = w
+	for i in range(abs(a:n))
+		noa exe "normal! \<C-w>".(a:n < 0 ? 'h' : 'l')
+		let ww = win_getid()
+		if ww == sw
+			let sw = 0
+			break
+		endif
+		let sw = ww
+	endfor
+	noa exe win_id2win(p).'wincmd w'
+	noa exe win_id2win(w).'wincmd w'
+	if sw == 0
+		call s:NewCol(w, a:n)
+	elseif sw != w
+		call s:MoveWin(w, sw, 0)
+	endif
+endfunc
+
+nnoremap <silent> <C-w>H :<C-u>call <SID>MoveWinCol(v:count1 * -1)<CR>
+nnoremap <silent> <C-w>L :<C-u>call <SID>MoveWinCol(v:count1)<CR>
+
 function s:MoveWinN(n)
 	let w = win_getid()
 	let col = s:WinCol(w)
@@ -883,12 +908,12 @@ endfunc
 nnoremap <silent> <C-w>J :<C-u>call <SID>MoveWinN(v:count1)<CR>
 nnoremap <silent> <C-w>K :<C-u>call <SID>MoveWinN(v:count1 * -1)<CR>
 
-function s:NewCol(w)
+function s:NewCol(w, dir)
 	let col = s:WinCol(a:w)
 	let w = win_getid()
 	let p = win_getid(winnr('#'))
 	noa exe win_id2win(a:w).'wincmd w'
-	noa exe "normal! \<C-w>H"
+	noa exe "normal! \<C-w>".(a:dir < 0 ? 'H' : 'L')
 	noa exe win_id2win(p).'wincmd w'
 	noa exe win_id2win(w).'wincmd w'
 	call remove(col, index(col, a:w))
@@ -1089,7 +1114,7 @@ function s:RightRelease(click)
 			\ p.winrow <= winheight(p.winid)
 			" off the statusline
 		elseif p.wincol < 3
-			call s:NewCol(p.winid)
+			call s:NewCol(p.winid, -1)
 		else
 			call s:Minimize(p.winid)
 		endif
