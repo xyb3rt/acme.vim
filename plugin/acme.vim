@@ -888,13 +888,9 @@ function s:NewCol(w)
 	let w = win_getid()
 	let p = win_getid(winnr('#'))
 	noa exe win_id2win(a:w).'wincmd w'
-	noa topleft vs
-	if w == a:w
-		let w = win_getid()
-	endif
+	noa exe "normal! \<C-w>H"
 	noa exe win_id2win(p).'wincmd w'
 	noa exe win_id2win(w).'wincmd w'
-	noa exe win_id2win(a:w).'close!'
 	call remove(col, index(col, a:w))
 	call s:Layout(col)
 endfunc
