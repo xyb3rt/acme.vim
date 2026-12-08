@@ -97,7 +97,11 @@ function AcmeStatusJobs()
 endfunc
 
 function AcmeStatusRuler()
-	return &ruler ? &ruf != '' ? ' '.&ruf : ' %-14.(%l,%c%V%) %P' : ''
+	return &ruler ? &ruf != '' ? ' '.&ruf : ' %-14(%l,%c%V%) %P' : ''
+endfunc
+
+function AcmeStatusWin()
+	return ' %2('.winnr().'%)'
 endfunc
 
 function s:Started(job, buf, cmd)
@@ -1427,7 +1431,8 @@ endif
 set completefunc=s:InsComplete
 
 let &statusline = '%{AcmeStatusBox()}%<%{%AcmeStatusName()%}' .
-	\ '%{%AcmeStatusFlags()%}%{AcmeStatusJobs()}%=%{%AcmeStatusRuler()%}'
+	\ '%{%AcmeStatusFlags()%}%{AcmeStatusJobs()}' .
+	\ '%=%{%AcmeStatusRuler()%}%{%AcmeStatusWin()%}'
 
 let s:avimdir = expand('<sfile>:p:h:h')
 let s:ctrlexe = exepath(s:avimdir.'/bin/avim')
